@@ -286,6 +286,7 @@ button3.onclick = fightDragon;
  */
 
   function winGame(){
+    window.support?.milestone({ title: "You beat the dragon!", text: "This game is free. If you had fun, you can leave a tip. It goes to me, Alex, and helps me keep building.", after: 1 });
     update(locations[6]);
   }
 
