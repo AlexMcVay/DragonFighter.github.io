@@ -68,12 +68,153 @@ const locations = [
     },
     {
       name: "kill monster",
-      "button text": ["Go to town square", "Go to town square", "Go to town square"],
-      "button functions": [goTown, goTown, goTown],
+      "button text": ["Go to town square", "Go to town square", "???"],
+      "button functions": [goTown, goTown, easterEgg],
       text: 'The monster screams "Arg!" as it dies. You gain experience points and find gold.'
     },
     {
+      name: "lose",
+      "button text": ["REPLAY?", "REPLAY?", "REPLAY?"],
+      "button functions": [restart, restart, restart],
+      text: "You die. Better luck next time!"
+    },
+    {
+      name: "win",
+      "button text": ["REPLAY?", "REPLAY?", "REPLAY?"],
+      "button functions": [restart, restart, restart],
+      text: "You defeat the dragon! The town is free and YOU WIN THE GAME!"
+    },
+    {
+      name: "easter egg",
+      "button text": ["2", "8", "Go to town square"],
+      "button functions": [pickTwo, pickEight, goTown],
+      text: "You find a secret game. Pick a number above. Ten numbers between 0 and 10 will be chosen at random. If your number is one of them, you win!"
+    }
+];
+
+//Start the game in the town square
+button1.onclick = goStore;
+button2.onclick = goCave;
+button3.onclick = fightDragon;
+
+/**
+ * Moves the player to a location: updates the buttons, what they do, and the text.
+ * @param {object} location - One of the entries in locations.
+ */
+  function update(location) {
+    monsterStats.style.display = "none";
+    [button1, button2, button3].forEach((button, i) => {
+      button.innerText = location["button text"][i];
+      button.onclick = location["button functions"][i];
+    });
+    text.innerText = location.text;
+  }
+
+  function goTown() {
+    update(locations[0]);
+  }
+
+  function goStore() {
+    update(locations[1]);
+    if (currentWeaponIndex >= weapons.length - 1) {
+      showSellButton();
+    }
+  }
+
+  function goCave() {
+    update(locations[2]);
+  }
+
+/** Swaps the weapon button for a sell button once the player owns the best weapon. */
+  function showSellButton() {
+    button2.innerText = "Sell weapon for 15 gold";
+    button2.onclick = sellWeapon;
+  }
+
+  function buyHealth() {
+    if (gold < 10) {
+      text.innerText = "You do not have enough gold to buy health.";
+      return;
+    }
+    gold -= 10;
+    health += 10;
+    goldText.innerText = gold;
+    healthText.innerText = health;
+  }
+
+  function buyWeapon() {
+    if (gold < 30) {
+      text.innerText = "You do not have enough gold to buy a weapon.";
+      return;
+    }
+    gold -= 30;
+    currentWeaponIndex++;
+    goldText.innerText = gold;
+    const newWeapon = weapons[currentWeaponIndex].name;
+    inventory.push(newWeapon);
+    text.innerText = "You now have a " + newWeapon + ". In your inventory you have: " + inventory.join(", ") + ".";
+    if (currentWeaponIndex >= weapons.length - 1) {
+      showSellButton();
+    }
+  }
+
+  function sellWeapon() {
+    if (inventory.length <= 1) {
+      text.innerText = "Don't sell your only weapon!";
+      return;
+    }
+    gold += 15;
+    goldText.innerText = gold;
+    const soldWeapon = inventory.shift();
+    text.innerText = "You sold a " + soldWeapon + ". In your inventory you have: " + inventory.join(", ") + ".";
+  }
+
+  function fightSlime() {
+    fighting = 0;
+    goFight();
+  }
+
+  function fightBeast() {
+    fighting = 1;
+    goFight();
+  }
+
+  function fightDragon() {
+    fighting = 2;
+    goFight();
+  }
+
+/** Sets up a fight with the monster in `fighting`. */
+  function goFight() {
+    update(locations[3]);
+    monsterHealth = monsters[fighting].health;
+    monsterStats.style.display = "block";
+    monsterName.innerText = monsters[fighting].name;
+    monsterHealthText.innerText = monsterHealth;
+  }
+
+/** Plays one round: the monster attacks, then the player does. */
+  function attack() {
+    text.innerText = "The " + monsters[fighting].name + " attacks. You attack it with your " + weapons[currentWeaponIndex].name + ".";
+    health = Math.max(0, health - getMonsterAttackValue(monsters[fighting].level));
+    if (isMonsterHit()) {
+      monsterHealth -= weapons[currentWeaponIndex].power + Math.floor(Math.random() * xp) + 1;
+    } else {
+      text.innerText += " You miss.";
+    }
+    healthText.innerText = health;
+    monsterHealthText.innerText = Math.max(0, monsterHealth);
+    if (health <= 0) {
+      lose();
+      return;
+    }
+    if (monsterHealth <= 0) {
+      if (fighting === 2) {
+        winGame();
+      } else {
+        defeatMonster();
       }
+      return;
     }
     if (Math.random() <= .1&& inventory.length !== 1) {
       text.innerText += " Your " + inventory.pop() + " breaks.";
@@ -88,14 +229,13 @@ const locations = [
  */
   function getMonsterAttackValue(level) {
     const hit =(level * 5) - (Math.floor(Math.random() * xp));
-    console.log(hit);
     return hit>0 ? hit : 0;
   }
 
 
 /**
- * Returns true if the current monster hits the player, false if the player dodges.
- * The monster has a 20% chance to hit, or 100% if the player's health is less than 20.
+ * Returns true if the player hits the monster, false on a miss.
+ * The player has an 80% chance to hit, or 100% if the player's health is less than 20.
  * @returns {boolean}
  */
   function isMonsterHit() {
@@ -107,8 +247,13 @@ const locations = [
  * Updates the game text to reflect the dodge action from the current monster.
  */
   function dodge(){
-    if (randomNumber(1,xp) === 1) {
+    if (Math.random() < .2) {
       text.innerText = "You do not dodge the attack from the " + monsters[fighting].name + ".";
+      health = Math.max(0, health - getMonsterAttackValue(monsters[fighting].level));
+      healthText.innerText = health;
+      if (health <= 0) {
+        lose();
+      }
     }else{
     text.innerText = "You dodge the attack from the " + monsters[fighting].name + ".";}
   }

@@ -65,7 +65,6 @@ body {
  */
 #game {
     max-width: 500px;
-    max-height: 400px;
     background-color: var(--background-light);
     color: var(--text-color);
     margin: 30px auto 0px;
@@ -122,6 +121,8 @@ body {
  * The buttons are styled to have a gradient effect.
  */
 button {
+    min-height: 44px;
+    margin: 2px 0;
     cursor: pointer;
     color: var(--border-color);
     background-color: var(--accent-color);
